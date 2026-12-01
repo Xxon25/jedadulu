@@ -69,10 +69,13 @@ export interface ChatMessage {
   studentId: string;
   studentNick: string;
   studentClass: "X" | "XI" | "XII";
-  senderRole: "siswa" | "guru_bk" | "system";
+  senderRole: "siswa" | "guru_bk" | "admin" | "system";
   senderName: string;
   message: string;
   createdAt: string;
+  readByGuru?: boolean;
+  readByAdmin?: boolean;
+  readByStudent?: boolean;
 }
 
 export interface LandingPageConfig {
@@ -363,6 +366,9 @@ const INITIAL_STATE: PlatformState = {
       senderName: "Dinda",
       message: "Assalamualaikum, saya Dinda kelas XI. Tadi saya coba Decision Tree dan dapat Hasil C (Ambil Jeda).",
       createdAt: "2026-11-21T14:26:00.000Z",
+      readByGuru: true,
+      readByAdmin: true,
+      readByStudent: true,
     },
     {
       id: "msg-2",
@@ -373,6 +379,9 @@ const INITIAL_STATE: PlatformState = {
       senderName: "Contoh BK",
       message: "Waalaikumsalam Dinda. Terima kasih sudah berani berefleksi di jedadulu.id ya. Saya juga sudah baca jurnal yang Dinda bagikan. Apa yang paling membuat Dinda cemas saat melihat story konser teman?",
       createdAt: "2026-11-21T14:28:00.000Z",
+      readByGuru: true,
+      readByAdmin: true,
+      readByStudent: true,
     },
     {
       id: "msg-3",
@@ -383,6 +392,9 @@ const INITIAL_STATE: PlatformState = {
       senderName: "Dinda",
       message: "Saya takut besok di sekolah tidak nyambung waktu mereka ngobrolin konser itu...",
       createdAt: "2026-11-21T14:30:00.000Z",
+      readByGuru: false,
+      readByAdmin: false,
+      readByStudent: true,
     },
     {
       id: "msg-4",
@@ -393,6 +405,9 @@ const INITIAL_STATE: PlatformState = {
       senderName: "Yoga",
       message: "Selamat siang, saya Yoga kelas X. Mau tanya jadwal konsultasi saya jadi hari apa ya?",
       createdAt: "2026-11-21T20:12:00.000Z",
+      readByGuru: true,
+      readByAdmin: true,
+      readByStudent: true,
     },
     {
       id: "msg-5",
@@ -403,6 +418,9 @@ const INITIAL_STATE: PlatformState = {
       senderName: "Contoh BK",
       message: "Siang Yoga! Sudah dijadwalkan untuk Selasa jam istirahat kedua (10:15) di Ruang BK ya. Kita bahas bareng tips mengatur uang sakunya.",
       createdAt: "2026-11-21T20:15:00.000Z",
+      readByGuru: true,
+      readByAdmin: true,
+      readByStudent: true,
     },
   ],
   customSituations: DEFAULT_SITUATIONS,
@@ -438,31 +456,85 @@ export function loadPlatformState(): PlatformState {
   }
 }
 
-export function savePlatformState(state: PlatformState): void {
+let sharedChannel: ReturnType<NonNullable<typeof supabase>["channel"]> | null =
+  null;
+
+function broadcastRealtimeEvent(
+  eventName: string,
+  payload: Record<string, unknown>
+): void {
+  if (typeof window === "undefined" || !isSupabaseConfigured || !supabase) {
+    return;
+  }
+  try {
+    if (!sharedChannel) {
+      sharedChannel = supabase.channel("jedadulu-realtime", {
+        config: { broadcast: { self: false } },
+      });
+      sharedChannel.subscribe();
+    }
+    sharedChannel.send({
+      type: "broadcast",
+      event: eventName,
+      payload,
+    });
+  } catch (err) {
+    console.warn("[Realtime] Gagal mengirim broadcast:", err);
+  }
+}
+
+export function playNotificationSound(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {
+    // abaikan jika autoplay audio dibatasi browser
+  }
+}
+
+export function savePlatformState(
+  state: PlatformState,
+  options?: { forceReplace?: boolean; deletedStudentIds?: string[] }
+): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     window.dispatchEvent(new CustomEvent("jedadulu-sync"));
 
-    // Sinkronisasi ke Supabase Cloud Storage & Realtime Broadcast
-    fetch("/api/cloud-sync", {
+    // Sinkronisasi ke Supabase Cloud Storage (dengan Smart Merge) & Realtime Broadcast
+    fetch(`/api/cloud-sync?t=${Date.now()}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state }),
+      cache: "no-store",
+      body: JSON.stringify({
+        state,
+        forceReplace: options?.forceReplace,
+        deletedStudentIds: options?.deletedStudentIds,
+      }),
     })
-      .then(() => {
-        if (isSupabaseConfigured && supabase) {
-          const channel = supabase.channel("jedadulu-realtime");
-          channel.subscribe((status) => {
-            if (status === "SUBSCRIBED") {
-              channel.send({
-                type: "broadcast",
-                event: "state_updated",
-                payload: { updatedAt: Date.now() },
-              });
-            }
-          });
+      .then((res) => res.json())
+      .then((data) => {
+        if (data && data.ok && data.state) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
+          window.dispatchEvent(new CustomEvent("jedadulu-sync"));
         }
+        broadcastRealtimeEvent("state_updated", { updatedAt: Date.now() });
       })
       .catch((err) => {
         console.warn("[Cloud Sync] Gagal sinkronisasi background:", err);
@@ -475,7 +547,10 @@ export function savePlatformState(state: PlatformState): void {
 export async function syncFromSupabaseCloud(): Promise<PlatformState | null> {
   if (typeof window === "undefined") return null;
   try {
-    const res = await fetch("/api/cloud-sync", { cache: "no-store" });
+    const res = await fetch(`/api/cloud-sync?t=${Date.now()}`, {
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" },
+    });
     if (!res.ok) return null;
     const data = await res.json();
     if (data && data.ok && data.state) {
@@ -495,7 +570,7 @@ export function resetDemoState(): PlatformState {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_STATE));
     localStorage.removeItem(ACTIVE_STUDENT_KEY);
     localStorage.removeItem(ACTIVE_STAFF_KEY);
-    window.dispatchEvent(new CustomEvent("jedadulu-sync"));
+    savePlatformState(INITIAL_STATE, { forceReplace: true });
   }
   return INITIAL_STATE;
 }
@@ -757,9 +832,43 @@ export async function createConsultationRequest(
   return { ok: true, request: newReq };
 }
 
+export function markStudentChatsAsRead(
+  studentId: string,
+  viewerRole: "guru_bk" | "admin" | "siswa"
+): void {
+  if (!studentId || typeof window === "undefined") return;
+  const state = loadPlatformState();
+  let changed = false;
+
+  state.chatMessages = state.chatMessages.map((msg) => {
+    if (msg.studentId !== studentId) return msg;
+    if (viewerRole === "guru_bk" && msg.senderRole === "siswa" && !msg.readByGuru) {
+      changed = true;
+      return { ...msg, readByGuru: true };
+    }
+    if (viewerRole === "admin" && msg.senderRole === "siswa" && !msg.readByAdmin) {
+      changed = true;
+      return { ...msg, readByAdmin: true };
+    }
+    if (
+      viewerRole === "siswa" &&
+      (msg.senderRole === "guru_bk" || msg.senderRole === "admin") &&
+      !msg.readByStudent
+    ) {
+      changed = true;
+      return { ...msg, readByStudent: true };
+    }
+    return msg;
+  });
+
+  if (changed) {
+    savePlatformState(state);
+  }
+}
+
 export async function sendLiveChatMessage(
   studentId: string,
-  senderRole: "siswa" | "guru_bk",
+  senderRole: "siswa" | "guru_bk" | "admin",
   senderName: string,
   message: string
 ): Promise<{ ok: boolean; error?: string; chat?: ChatMessage }> {
@@ -768,12 +877,15 @@ export async function sendLiveChatMessage(
   const cleanMsg = message.trim();
   if (!cleanMsg) return { ok: false, error: "Pesan tidak boleh kosong." };
 
+  // Tarik state terbaru dari Cloud terlebih dahulu agar daftar siswa/pesan selalu mutakhir
+  await syncFromSupabaseCloud();
+
   const state = loadPlatformState();
   const student = state.students.find((s) => s.id === studentId);
   if (!student) return { ok: false, error: "Data siswa tidak ditemukan." };
 
   const newChat: ChatMessage = {
-    id: `msg-${Date.now()}`,
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     studentId: student.id,
     studentNick: student.nickname,
     studentClass: student.classLevel,
@@ -781,16 +893,22 @@ export async function sendLiveChatMessage(
     senderName,
     message: cleanMsg,
     createdAt: new Date().toISOString(),
+    readByStudent: senderRole === "siswa",
+    readByGuru: senderRole === "guru_bk",
+    readByAdmin: senderRole === "admin",
   };
 
   state.chatMessages.push(newChat);
   savePlatformState(state);
 
+  // Kirim sinyal realtime khusus chat baru supaya Guru BK & Admin langsung dapat pop-up notifikasi
+  broadcastRealtimeEvent("new_chat_message", { chat: newChat });
+
   if (isSupabaseConfigured && supabase) {
     try {
       const { error } = await supabase.from("chat_messages").insert({
         student_id: student.id,
-        sender_role: senderRole,
+        sender_role: senderRole === "admin" ? "guru_bk" : senderRole,
         sender_name: senderName,
         message: cleanMsg,
       });

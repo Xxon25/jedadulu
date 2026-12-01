@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   ShieldAlert,
@@ -20,6 +20,10 @@ import {
   Eye,
   ExternalLink,
   MessageSquare,
+  Bell,
+  Send,
+  Clock,
+  Sparkles,
 } from "lucide-react";
 import {
   PlatformState,
@@ -33,6 +37,8 @@ import {
   resetDemoState,
   getActiveStudentId,
   setActiveStudentId,
+  sendLiveChatMessage,
+  markStudentChatsAsRead,
 } from "@/lib/store";
 import {
   DEFAULT_QUESTIONS,
@@ -51,6 +57,7 @@ interface AdminDashboardProps {
 
 type AdminTab =
   | "analitik"
+  | "chat"
   | "landing"
   | "view_guru"
   | "view_siswa"
@@ -94,6 +101,21 @@ export default function AdminDashboard({
   const [previewStudentId, setPreviewStudentId] = useState<string>(
     getActiveStudentId() || state.students[0]?.id || ""
   );
+
+  // Live Chat langsung di Dashboard Admin
+  const [selectedAdminChatStudentId, setSelectedAdminChatStudentId] =
+    useState<string>(state.students[0]?.id || "stu-d1");
+  const [adminChatMessage, setAdminChatMessage] = useState("");
+  const adminChatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (tab === "chat") {
+      adminChatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      if (selectedAdminChatStudentId) {
+        markStudentChatsAsRead(selectedAdminChatStudentId, "admin");
+      }
+    }
+  }, [tab, selectedAdminChatStudentId, state.chatMessages.length]);
 
   useEffect(() => {
     if (state.landingConfig) {
@@ -199,9 +221,27 @@ export default function AdminDashboard({
       (m) => m.studentId !== studentId
     );
     if (inspectedStudent?.id === studentId) setInspectedStudent(null);
-    savePlatformState(state);
+    savePlatformState(state, { deletedStudentIds: [studentId] });
     onRefresh();
     showToast(`Data siswa ${nick} telah dihapus dari sistem.`);
+  };
+
+  const handleSendAdminChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAdminChatStudentId) return;
+    const senderName = activeStaff?.fullName || "Admin BK";
+    const res = await sendLiveChatMessage(
+      selectedAdminChatStudentId,
+      "admin",
+      senderName,
+      adminChatMessage
+    );
+    if (!res.ok) {
+      showToast(res.error || "Gagal mengirim pesan.");
+      return;
+    }
+    setAdminChatMessage("");
+    onRefresh();
   };
 
   const handleAddSituation = (e: React.FormEvent) => {
@@ -318,6 +358,41 @@ export default function AdminDashboard({
     state.students[0] ||
     null;
 
+  const unreadChatMessagesForAdmin = state.chatMessages.filter(
+    (m) => m.senderRole === "siswa" && !m.readByAdmin
+  );
+  const unreadAdminCount = unreadChatMessagesForAdmin.length;
+  const latestUnreadAdminChat =
+    unreadChatMessagesForAdmin[unreadChatMessagesForAdmin.length - 1] || null;
+
+  const sortedAdminChatStudents = [...state.students].sort((a, b) => {
+    const aUnread = state.chatMessages.filter(
+      (m) => m.studentId === a.id && m.senderRole === "siswa" && !m.readByAdmin
+    ).length;
+    const bUnread = state.chatMessages.filter(
+      (m) => m.studentId === b.id && m.senderRole === "siswa" && !m.readByAdmin
+    ).length;
+    if (bUnread !== aUnread) return bUnread - aUnread;
+
+    const aLast = state.chatMessages
+      .filter((m) => m.studentId === a.id)
+      .slice(-1)[0]?.createdAt;
+    const bLast = state.chatMessages
+      .filter((m) => m.studentId === b.id)
+      .slice(-1)[0]?.createdAt;
+    return (
+      new Date(bLast || a.createdAt || 0).getTime() -
+      new Date(aLast || b.createdAt || 0).getTime()
+    );
+  });
+
+  const selectedAdminChatStudent = state.students.find(
+    (s) => s.id === selectedAdminChatStudentId
+  );
+  const currentAdminStudentChats = state.chatMessages.filter(
+    (m) => m.studentId === selectedAdminChatStudentId
+  );
+
   return (
     <div className="space-y-6">
       {/* Header Super Admin dengan Pintasan Cepat ke Semua Portal */}
@@ -363,6 +438,37 @@ export default function AdminDashboard({
         </div>
       </div>
 
+      {/* Banner Notifikasi Live Chat Baru di Dashboard Admin */}
+      {unreadAdminCount > 0 && latestUnreadAdminChat && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+              <Bell className="w-4 h-4" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-rose-900">
+                {unreadAdminCount} Pesan Live Chat Baru dari Siswa! (Juga Masuk ke Dashboard Guru BK)
+              </p>
+              <p className="text-xs text-rose-700 truncate max-w-xl">
+                <b>{latestUnreadAdminChat.studentNick} (Kelas {latestUnreadAdminChat.studentClass}):</b>{" "}
+                &ldquo;{latestUnreadAdminChat.message}&rdquo;
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedAdminChatStudentId(latestUnreadAdminChat.studentId);
+              setTab("chat");
+              markStudentChatsAsRead(latestUnreadAdminChat.studentId, "admin");
+            }}
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
+          >
+            Buka & Balas Chat
+          </button>
+        </div>
+      )}
+
       {/* Navigasi Super Admin Lengkap */}
       <div className="flex flex-wrap gap-2">
         {[
@@ -370,36 +476,49 @@ export default function AdminDashboard({
             id: "analitik",
             label: "Ringkasan & Statistik",
             icon: <BarChart3 className="w-4 h-4" />,
+            unread: 0,
+          },
+          {
+            id: "chat",
+            label: `Live Chat Siswa (${state.chatMessages.length})`,
+            icon: <MessageSquare className="w-4 h-4" />,
+            unread: unreadAdminCount,
           },
           {
             id: "landing",
             label: "Edit Tampilan Depan",
             icon: <LayoutTemplate className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "view_guru",
             label: "Buka Dashboard Guru BK",
             icon: <HeartHandshake className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "view_siswa",
             label: "Buka Dashboard Siswa",
             icon: <GraduationCap className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "siswa",
             label: `Data Lengkap Siswa (${state.students.length})`,
             icon: <Users className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "guru",
             label: `Akun Guru BK (${state.staffUsers.length})`,
             icon: <UserCog className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "konten",
             label: "Edit Pertanyaan Decision Tree",
             icon: <FileEdit className="w-4 h-4" />,
+            unread: 0,
           },
         ].map((item) => {
           const active = tab === item.id;
@@ -414,7 +533,12 @@ export default function AdminDashboard({
               }`}
             >
               {item.icon}
-              {item.label}
+              <span>{item.label}</span>
+              {item.unread > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">
+                  {item.unread} Baru
+                </span>
+              )}
             </button>
           );
         })}
@@ -557,6 +681,191 @@ export default function AdminDashboard({
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB BARU: LIVE CHAT LANGSUNG DI DASHBOARD ADMIN (TERHUBUNG DENGAN GURU BK & SISWA) */}
+      {tab === "chat" && (
+        <div className="space-y-4">
+          <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+            <span>
+              <b>Sinkronisasi Dua Ruang:</b> Semua percakapan di sini tersambung secara <i>real-time</i> dengan <b>Ruang Live Chat Guru BK (`/guru-bk`)</b> dan <b>Ruang Siswa (`/siswa`)</b>. Baik Guru BK maupun Admin sama-sama menerima notifikasi dan dapat membalas chat siswa.
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 bg-white border border-slate-200/90 rounded-3xl overflow-hidden shadow-sm min-h-[540px]">
+            <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50 p-4 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-2">
+                Daftar Percakapan Siswa
+              </h3>
+              <div className="space-y-1.5 max-h-[450px] overflow-y-auto">
+                {sortedAdminChatStudents.map((stu) => {
+                  const count = state.chatMessages.filter(
+                    (m) => m.studentId === stu.id
+                  ).length;
+                  const unreadStu = state.chatMessages.filter(
+                    (m) =>
+                      m.studentId === stu.id &&
+                      m.senderRole === "siswa" &&
+                      !m.readByAdmin
+                  ).length;
+                  const active = selectedAdminChatStudentId === stu.id;
+                  return (
+                    <button
+                      key={stu.id}
+                      onClick={() => {
+                        setSelectedAdminChatStudentId(stu.id);
+                        markStudentChatsAsRead(stu.id, "admin");
+                      }}
+                      className={`w-full text-left p-3 rounded-2xl transition flex items-center justify-between ${
+                        active
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : unreadStu > 0
+                          ? "bg-rose-50/80 border border-rose-200 text-slate-900"
+                          : "hover:bg-white text-slate-700"
+                      }`}
+                    >
+                      <div>
+                        <div className="font-bold text-sm flex items-center gap-1.5">
+                          <span>
+                            {stu.nickname} · Kelas {stu.classLevel}
+                          </span>
+                          {unreadStu > 0 && (
+                            <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
+                          )}
+                        </div>
+                        <div
+                          className={`text-[11px] ${
+                            active ? "text-indigo-100" : "text-slate-500"
+                          }`}
+                        >
+                          {stu.resultCode
+                            ? `Decision Tree: Hasil ${stu.resultCode}`
+                            : "Belum mengisi tree"}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {unreadStu > 0 && (
+                          <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                            {unreadStu} baru
+                          </span>
+                        )}
+                        {count > 0 && unreadStu === 0 && (
+                          <span
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                              active
+                                ? "bg-white/20 text-white"
+                                : "bg-indigo-50 text-indigo-700"
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="lg:col-span-8 flex flex-col h-[540px]">
+              <div className="p-4 bg-white border-b border-slate-200 flex items-center justify-between">
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-sm">
+                    Ruang Chat Siswa: {selectedAdminChatStudent?.nickname || "-"}{" "}
+                    (Kelas {selectedAdminChatStudent?.classLevel || "-"})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {selectedAdminChatStudent?.resultCode
+                      ? `Hasil Refleksi: Hasil ${
+                          selectedAdminChatStudent.resultCode
+                        } (${
+                          DECISION_OUTCOMES[selectedAdminChatStudent.resultCode]
+                            .title
+                        })`
+                      : "Siswa belum menyelesaikan Decision Tree"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50">
+                {currentAdminStudentChats.length === 0 ? (
+                  <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 text-xs p-6">
+                    <Sparkles className="w-8 h-8 text-slate-300 mb-2" />
+                    Belum ada riwayat percakapan dengan{" "}
+                    {selectedAdminChatStudent?.nickname}.
+                  </div>
+                ) : (
+                  currentAdminStudentChats.map((msg) => {
+                    const isStaff =
+                      msg.senderRole === "guru_bk" || msg.senderRole === "admin";
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`flex flex-col ${
+                          isStaff ? "items-end" : "items-start"
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 mb-1 px-1">
+                          <span className="text-[11px] font-bold text-slate-500">
+                            {msg.senderName}
+                            {msg.senderRole === "admin"
+                              ? " (Admin)"
+                              : msg.senderRole === "guru_bk"
+                              ? " (Guru BK)"
+                              : ""}
+                          </span>
+                          <span className="text-[10px] text-slate-400 flex items-center gap-0.5">
+                            <Clock className="w-2.5 h-2.5" />
+                            {new Date(msg.createdAt).toLocaleTimeString(
+                              "id-ID",
+                              {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )}
+                          </span>
+                        </div>
+                        <div
+                          className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
+                            isStaff
+                              ? "bg-indigo-600 text-white rounded-br-none"
+                              : "bg-white border border-slate-200 text-slate-800 rounded-bl-none"
+                          }`}
+                        >
+                          {msg.message}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={adminChatEndRef} />
+              </div>
+
+              <form
+                onSubmit={handleSendAdminChat}
+                className="p-3 bg-white border-t border-slate-200 flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={adminChatMessage}
+                  onChange={(e) => setAdminChatMessage(e.target.value)}
+                  placeholder={`Balas chat ke ${
+                    selectedAdminChatStudent?.nickname || "siswa"
+                  } sebagai Admin...`}
+                  className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
+                />
+                <button
+                  type="submit"
+                  disabled={!adminChatMessage.trim()}
+                  className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-bold text-sm transition flex items-center gap-1.5"
+                >
+                  <Send className="w-4 h-4" />
+                  Kirim
+                </button>
+              </form>
             </div>
           </div>
         </div>

@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   Filter,
   Sparkles,
+  Bell,
 } from "lucide-react";
 import {
   PlatformState,
@@ -26,6 +27,7 @@ import {
   setActiveStaffSession,
   savePlatformState,
   sendLiveChatMessage,
+  markStudentChatsAsRead,
 } from "@/lib/store";
 import { DECISION_OUTCOMES } from "@/lib/bk-data";
 
@@ -71,6 +73,9 @@ export default function CounselorDashboard({
   useEffect(() => {
     if (tab === "chat") {
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      if (selectedChatStudentId) {
+        markStudentChatsAsRead(selectedChatStudentId, "guru_bk");
+      }
     }
   }, [tab, selectedChatStudentId, state.chatMessages.length]);
 
@@ -234,6 +239,35 @@ export default function CounselorDashboard({
     (s) => s.journal.saved && s.journal.sharedWithCounselor
   ).length;
 
+  const unreadChatMessagesForGuru = state.chatMessages.filter(
+    (m) => m.senderRole === "siswa" && !m.readByGuru
+  );
+  const unreadGuruCount = unreadChatMessagesForGuru.length;
+  const latestUnreadGuruChat =
+    unreadChatMessagesForGuru[unreadChatMessagesForGuru.length - 1] || null;
+
+  // Urutkan daftar siswa agar siswa dengan chat terbaru / belum dibaca muncul paling atas
+  const sortedChatStudents = [...state.students].sort((a, b) => {
+    const aUnread = state.chatMessages.filter(
+      (m) => m.studentId === a.id && m.senderRole === "siswa" && !m.readByGuru
+    ).length;
+    const bUnread = state.chatMessages.filter(
+      (m) => m.studentId === b.id && m.senderRole === "siswa" && !m.readByGuru
+    ).length;
+    if (bUnread !== aUnread) return bUnread - aUnread;
+
+    const aLast = state.chatMessages
+      .filter((m) => m.studentId === a.id)
+      .slice(-1)[0]?.createdAt;
+    const bLast = state.chatMessages
+      .filter((m) => m.studentId === b.id)
+      .slice(-1)[0]?.createdAt;
+    return (
+      new Date(bLast || a.createdAt || 0).getTime() -
+      new Date(aLast || b.createdAt || 0).getTime()
+    );
+  });
+
   const filteredStudents = state.students.filter(
     (s) =>
       (!filterClass || s.classLevel === filterClass) &&
@@ -317,6 +351,37 @@ export default function CounselorDashboard({
         </div>
       </div>
 
+      {/* Banner Notifikasi Live Chat Baru untuk Guru BK */}
+      {unreadGuruCount > 0 && latestUnreadGuruChat && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+              <Bell className="w-4 h-4" />
+            </span>
+            <div>
+              <p className="text-xs font-extrabold text-rose-900">
+                {unreadGuruCount} Pesan Live Chat Baru Belum Dibaca!
+              </p>
+              <p className="text-xs text-rose-700 truncate max-w-xl">
+                <b>{latestUnreadGuruChat.studentNick} (Kelas {latestUnreadGuruChat.studentClass}):</b>{" "}
+                &ldquo;{latestUnreadGuruChat.message}&rdquo;
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChatStudentId(latestUnreadGuruChat.studentId);
+              setTab("chat");
+              markStudentChatsAsRead(latestUnreadGuruChat.studentId, "guru_bk");
+            }}
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
+          >
+            Buka & Balas Sekarang
+          </button>
+        </div>
+      )}
+
       {/* Tab Navigasi Guru BK */}
       <div className="flex flex-wrap gap-2">
         {[
@@ -324,16 +389,19 @@ export default function CounselorDashboard({
             id: "hasil",
             label: "Hasil Refleksi & Jurnal Siswa",
             icon: <Users className="w-4 h-4" />,
+            unread: 0,
           },
           {
             id: "konsul",
             label: `Jadwal Konsultasi (${newConsultCount} Baru)`,
             icon: <CalendarCheck className="w-4 h-4" />,
+            unread: newConsultCount,
           },
           {
             id: "chat",
             label: `Live Chat Konseling (${state.chatMessages.length})`,
             icon: <MessageSquare className="w-4 h-4" />,
+            unread: unreadGuruCount,
           },
         ].map((item) => {
           const active = tab === item.id;
@@ -348,7 +416,12 @@ export default function CounselorDashboard({
               }`}
             >
               {item.icon}
-              {item.label}
+              <span>{item.label}</span>
+              {item.unread > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">
+                  {item.unread} Baru
+                </span>
+              )}
             </button>
           );
         })}
@@ -639,24 +712,40 @@ export default function CounselorDashboard({
               Daftar Siswa
             </h3>
             <div className="space-y-1.5 max-h-[450px] overflow-y-auto">
-              {state.students.map((stu) => {
+              {sortedChatStudents.map((stu) => {
                 const count = state.chatMessages.filter(
                   (m) => m.studentId === stu.id
+                ).length;
+                const unreadStu = state.chatMessages.filter(
+                  (m) =>
+                    m.studentId === stu.id &&
+                    m.senderRole === "siswa" &&
+                    !m.readByGuru
                 ).length;
                 const active = selectedChatStudentId === stu.id;
                 return (
                   <button
                     key={stu.id}
-                    onClick={() => setSelectedChatStudentId(stu.id)}
+                    onClick={() => {
+                      setSelectedChatStudentId(stu.id);
+                      markStudentChatsAsRead(stu.id, "guru_bk");
+                    }}
                     className={`w-full text-left p-3 rounded-2xl transition flex items-center justify-between ${
                       active
                         ? "bg-indigo-600 text-white shadow-sm"
+                        : unreadStu > 0
+                        ? "bg-rose-50/80 border border-rose-200 text-slate-900"
                         : "hover:bg-white text-slate-700"
                     }`}
                   >
                     <div>
-                      <div className="font-bold text-sm">
-                        {stu.nickname} · Kelas {stu.classLevel}
+                      <div className="font-bold text-sm flex items-center gap-1.5">
+                        <span>
+                          {stu.nickname} · Kelas {stu.classLevel}
+                        </span>
+                        {unreadStu > 0 && (
+                          <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping" />
+                        )}
                       </div>
                       <div
                         className={`text-[11px] ${
@@ -668,17 +757,24 @@ export default function CounselorDashboard({
                           : "Belum mengisi tree"}
                       </div>
                     </div>
-                    {count > 0 && (
-                      <span
-                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-indigo-50 text-indigo-700"
-                        }`}
-                      >
-                        {count}
-                      </span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {unreadStu > 0 && (
+                        <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white">
+                          {unreadStu} baru
+                        </span>
+                      )}
+                      {count > 0 && unreadStu === 0 && (
+                        <span
+                          className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                            active
+                              ? "bg-white/20 text-white"
+                              : "bg-indigo-50 text-indigo-700"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })}
@@ -723,17 +819,19 @@ export default function CounselorDashboard({
                 </div>
               ) : (
                 currentStudentChats.map((msg) => {
-                  const isCounselor = msg.senderRole === "guru_bk";
+                  const isStaff =
+                    msg.senderRole === "guru_bk" || msg.senderRole === "admin";
                   return (
                     <div
                       key={msg.id}
                       className={`flex flex-col ${
-                        isCounselor ? "items-end" : "items-start"
+                        isStaff ? "items-end" : "items-start"
                       }`}
                     >
                       <div className="flex items-center gap-1.5 mb-1 px-1">
                         <span className="text-[11px] font-bold text-slate-500">
                           {msg.senderName}
+                          {msg.senderRole === "admin" ? " (Admin)" : ""}
                         </span>
                         <span className="text-[10px] text-slate-400 flex items-center gap-0.5">
                           <Clock className="w-2.5 h-2.5" />
@@ -745,7 +843,7 @@ export default function CounselorDashboard({
                       </div>
                       <div
                         className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
-                          isCounselor
+                          isStaff
                             ? "bg-indigo-600 text-white rounded-br-none"
                             : "bg-white border border-slate-200 text-slate-800 rounded-bl-none"
                         }`}

@@ -21,6 +21,7 @@ import {
   HeartHandshake,
   Clock,
   Info,
+  Bell,
 } from "lucide-react";
 import {
   PlatformState,
@@ -32,6 +33,7 @@ import {
   createConsultationRequest,
   sendLiveChatMessage,
   setActiveStudentId,
+  markStudentChatsAsRead,
 } from "@/lib/store";
 import { DECISION_OUTCOMES, CONSULTATION_TOPICS } from "@/lib/bk-data";
 
@@ -119,8 +121,11 @@ export default function StudentPortal({
   useEffect(() => {
     if (tab === "chat") {
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      if (activeStudent) {
+        markStudentChatsAsRead(activeStudent.id, "siswa");
+      }
     }
-  }, [tab, state.chatMessages.length]);
+  }, [tab, activeStudent, state.chatMessages.length]);
 
   const handleStudentLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -249,11 +254,19 @@ export default function StudentPortal({
     ? state.chatMessages.filter((m) => m.studentId === activeStudent.id)
     : [];
 
+  const unreadRepliesForStudent = studentChats.filter(
+    (m) =>
+      (m.senderRole === "guru_bk" || m.senderRole === "admin") &&
+      !m.readByStudent
+  );
+  const unreadStudentCount = unreadRepliesForStudent.length;
+
   const navItems: {
     id: StudentTab;
     label: string;
     icon: React.ReactNode;
     badge?: string;
+    unread?: number;
   }[] = [
     { id: "beranda", label: "Ringkasan & Profil", icon: <Sparkles className="w-4 h-4" /> },
     {
@@ -279,6 +292,7 @@ export default function StudentPortal({
       id: "chat",
       label: "Live Chat Guru BK",
       icon: <MessageCircle className="w-4 h-4" />,
+      unread: unreadStudentCount,
     },
     {
       id: "cetak",
@@ -331,16 +345,22 @@ export default function StudentPortal({
                     {item.icon}
                     {item.label}
                   </span>
-                  {item.badge && (
-                    <span
-                      className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
-                        active
-                          ? "bg-white/20 text-white"
-                          : "bg-indigo-50 text-indigo-700 border border-indigo-100"
-                      }`}
-                    >
-                      {item.badge}
+                  {item.unread && item.unread > 0 ? (
+                    <span className="text-[11px] px-2 py-0.5 rounded-full font-extrabold bg-rose-600 text-white">
+                      {item.unread} Baru
                     </span>
+                  ) : (
+                    item.badge && (
+                      <span
+                        className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                          active
+                            ? "bg-white/20 text-white"
+                            : "bg-indigo-50 text-indigo-700 border border-indigo-100"
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )
                   )}
                 </button>
               );
@@ -402,6 +422,31 @@ export default function StudentPortal({
 
       {/* Area Konten Utama */}
       <section className="lg:col-span-9 space-y-6">
+        {unreadStudentCount > 0 && tab !== "chat" && (
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3">
+              <span className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+                <Bell className="w-4 h-4" />
+              </span>
+              <div>
+                <p className="text-xs font-extrabold text-emerald-950">
+                  Balasan Baru dari Guru BK / Konselor ({unreadStudentCount} pesan)
+                </p>
+                <p className="text-xs text-emerald-800 truncate max-w-lg">
+                  &ldquo;{unreadRepliesForStudent[unreadRepliesForStudent.length - 1]?.message}&rdquo;
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setTab("chat")}
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0"
+            >
+              Baca Balasan
+            </button>
+          </div>
+        )}
+
         {/* TAB 1: BERANDA & IDENTITAS */}
         {tab === "beranda" && (
           <div className="space-y-6">
