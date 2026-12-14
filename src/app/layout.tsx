@@ -22,7 +22,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body
-        className={`${plusJakarta.variable} font-sans antialiased min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white`}
+        className={`${plusJakarta.variable} font-sans antialiased bg-slate-50 text-slate-900 selection:bg-indigo-600 selection:text-white`}
       >
         {children}
       </body>
