@@ -36,12 +36,14 @@ import {
   markStudentChatsAsRead,
 } from "@/lib/store";
 import { DECISION_OUTCOMES, CONSULTATION_TOPICS } from "@/lib/bk-data";
+import LeftSidebarShell, { LeftMenuItem } from "@/components/LeftSidebarShell";
 
 interface StudentPortalProps {
   state: PlatformState;
   activeStudent: StudentRecord | null;
   onRefresh: () => void;
   showToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 type StudentTab = "beranda" | "tree" | "jurnal" | "konsul" | "chat" | "cetak";
@@ -51,6 +53,7 @@ export default function StudentPortal({
   activeStudent,
   onRefresh,
   showToast,
+  embedded = false,
 }: StudentPortalProps) {
   const [tab, setTab] = useState<StudentTab>("beranda");
 
@@ -261,167 +264,137 @@ export default function StudentPortal({
   );
   const unreadStudentCount = unreadRepliesForStudent.length;
 
-  const navItems: {
-    id: StudentTab;
-    label: string;
-    icon: React.ReactNode;
-    badge?: string;
-    unread?: number;
-  }[] = [
-    { id: "beranda", label: "Ringkasan & Profil", icon: <Sparkles className="w-4 h-4" /> },
+  const sidebarItems: LeftMenuItem[] = [
+    {
+      id: "beranda",
+      label: "Ringkasan & Profil",
+      shortLabel: "Profil",
+      icon: <Sparkles className="w-4 h-4" />,
+      active: tab === "beranda",
+      onClick: () => setTab("beranda"),
+    },
     {
       id: "tree",
       label: "Decision Tree",
+      shortLabel: "Tree",
       icon: <GitBranch className="w-4 h-4" />,
+      active: tab === "tree",
+      onClick: () => setTab("tree"),
       badge: activeStudent?.resultCode ? `Hasil ${activeStudent.resultCode}` : undefined,
     },
     {
       id: "jurnal",
       label: "Jurnal Refleksi",
+      shortLabel: "Jurnal",
       icon: <BookOpen className="w-4 h-4" />,
+      active: tab === "jurnal",
+      onClick: () => setTab("jurnal"),
       badge: activeStudent?.journal.saved ? "Tersimpan" : undefined,
     },
     {
       id: "konsul",
       label: "Jadwal Konsultasi",
+      shortLabel: "Konsul",
       icon: <CalendarCheck className="w-4 h-4" />,
+      active: tab === "konsul",
+      onClick: () => setTab("konsul"),
       badge:
         studentConsultations.length > 0 ? `${studentConsultations.length}` : undefined,
     },
     {
       id: "chat",
       label: "Live Chat Guru BK",
+      shortLabel: "Chat",
       icon: <MessageCircle className="w-4 h-4" />,
+      active: tab === "chat",
+      onClick: () => setTab("chat"),
       unread: unreadStudentCount,
     },
     {
       id: "cetak",
       label: "Lembar Cetak (PDF)",
+      shortLabel: "Cetak",
       icon: <Printer className="w-4 h-4" />,
+      active: tab === "cetak",
+      onClick: () => setTab("cetak"),
     },
   ];
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Sidebar Navigasi Siswa */}
-      <aside className="lg:col-span-3 space-y-5 print:hidden">
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm">
-          <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-100">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
-                Siswa Aktif
-              </span>
-              <h2 className="text-base font-extrabold text-slate-900 mt-0.5">
-                {activeStudent
-                  ? `${activeStudent.nickname} · Kelas ${activeStudent.classLevel}`
-                  : "Belum Terdaftar"}
-              </h2>
-            </div>
-            {activeStudent && (
-              <button
-                onClick={handleStudentLogout}
-                title="Keluar Sesi"
-                className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 transition"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-
-          <nav className="space-y-1.5" aria-label="Menu Ruang Siswa">
-            {navItems.map((item) => {
-              const active = tab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setTab(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold transition ${
-                    active
-                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    {item.icon}
-                    {item.label}
-                  </span>
-                  {item.unread && item.unread > 0 ? (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full font-extrabold bg-rose-600 text-white">
-                      {item.unread} Baru
-                    </span>
-                  ) : (
-                    item.badge && (
-                      <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${
-                          active
-                            ? "bg-white/20 text-white"
-                            : "bg-indigo-50 text-indigo-700 border border-indigo-100"
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Kartu Tahapan Refleksi */}
-        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-            Tahapan Refleksi
-          </h3>
-          <ul className="space-y-2 text-xs">
-            {[
-              { label: "1. Persetujuan & Profil", done: Boolean(activeStudent) },
-              {
-                label: "2. Decision Tree (4 Pertanyaan)",
-                done: Boolean(activeStudent?.resultCode),
-              },
-              {
-                label: "3. Jurnal 'My Life, Their Highlight'",
-                done: Boolean(activeStudent?.journal.saved),
-              },
-              {
-                label: "4. Konsultasi / Diskusi Guru BK",
-                done: studentConsultations.length > 0 || studentChats.length > 0,
-              },
-            ].map((step, i) => (
-              <li
-                key={i}
-                className={`flex items-center gap-2.5 p-2.5 rounded-xl border ${
-                  step.done
-                    ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
-                    : "bg-slate-50 border-slate-200/70 text-slate-500"
+  const stagesExtra = (
+    <div className="space-y-3">
+      <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-3.5 space-y-2.5">
+        <h3 className="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+          Tahapan Refleksi
+        </h3>
+        <ul className="space-y-1.5 text-[11.5px]">
+          {[
+            { label: "1. Persetujuan & Profil", done: Boolean(activeStudent) },
+            {
+              label: "2. Decision Tree (4 Langkah)",
+              done: Boolean(activeStudent?.resultCode),
+            },
+            {
+              label: "3. Jurnal Refleksi",
+              done: Boolean(activeStudent?.journal.saved),
+            },
+            {
+              label: "4. Konsultasi / Chat BK",
+              done: studentConsultations.length > 0 || studentChats.length > 0,
+            },
+          ].map((step, i) => (
+            <li
+              key={i}
+              className={`flex items-center gap-2 p-2 rounded-xl border ${
+                step.done
+                  ? "bg-emerald-50/80 border-emerald-200 text-emerald-900"
+                  : "bg-white border-slate-200/70 text-slate-500"
+              }`}
+            >
+              <CheckCircle2
+                className={`w-3.5 h-3.5 shrink-0 ${
+                  step.done ? "text-emerald-600" : "text-slate-300"
                 }`}
-              >
-                <CheckCircle2
-                  className={`w-4 h-4 shrink-0 ${
-                    step.done ? "text-emerald-600" : "text-slate-300"
-                  }`}
-                />
-                <span className="font-semibold">{step.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+              />
+              <span className="font-semibold truncate">{step.label}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
 
-        {/* Jaminan Etika BK */}
-        <div className="bg-indigo-50/60 border border-indigo-100 rounded-3xl p-5 text-xs text-slate-600 space-y-1.5">
-          <div className="flex items-center gap-2 font-bold text-indigo-950">
-            <ShieldCheck className="w-4 h-4 text-indigo-600" />
-            Ruang Aman & Privat
-          </div>
-          <p className="leading-relaxed">
-            Layanan ini memberikan <b>saran refleksi non-diagnostik</b>, tanpa skor dan tanpa pelabelan psikologis.
-          </p>
+      <div className="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-3.5 text-[11.5px] text-slate-600 space-y-1">
+        <div className="flex items-center gap-1.5 font-bold text-indigo-950">
+          <ShieldCheck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+          <span>Ruang Aman & Privat</span>
         </div>
-      </aside>
+        <p className="leading-relaxed">
+          Saran refleksi <b>non-diagnostik</b>, tanpa skor dan tanpa pelabelan psikologis.
+        </p>
+      </div>
+    </div>
+  );
 
-      {/* Area Konten Utama */}
-      <section className="lg:col-span-9 space-y-6">
+  return (
+    <LeftSidebarShell
+      sectionLabel="Ruang Refleksi Siswa"
+      userTitle={
+        activeStudent
+          ? `${activeStudent.nickname} · Kelas ${activeStudent.classLevel}`
+          : "Belum Terdaftar"
+      }
+      userSubtitle="selaras.id · Layanan BK SMA/MA"
+      unreadTotal={unreadStudentCount}
+      menuItems={sidebarItems}
+      extraContent={stagesExtra}
+      onLogout={!embedded && activeStudent ? handleStudentLogout : undefined}
+      embedded={embedded}
+    >
+      <section
+        className={
+          embedded
+            ? "space-y-6"
+            : "flex-1 max-w-5xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6"
+        }
+      >
         {unreadStudentCount > 0 && tab !== "chat" && (
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
             <div className="flex items-center gap-3">
@@ -455,14 +428,14 @@ export default function StudentPortal({
               <div className="max-w-2xl space-y-4">
                 <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sky-300 text-xs font-bold">
                   <Sparkles className="w-3.5 h-3.5" />
-                  Layanan Bimbingan & Konseling · Refleksi Mandiri
+                  selaras.id · Layanan Bimbingan & Konseling
                 </span>
-                <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                  FOMO atau{" "}
-                  <span className="text-sky-300">Emang Aku Mau?</span>
+                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                  Jeda dulu,{" "}
+                  <span className="text-sky-300">supaya selaras</span>
                 </h1>
-                <p className="text-indigo-100/90 text-sm sm:text-base leading-relaxed">
-                  Ambil jeda sejenak sebelum mengikuti tren, membeli barang yang sedang ramai dibicarakan, atau terus memantau unggahan orang lain. Kenali kebutuhanmu dan putuskan dengan tenang.
+                <p className="text-indigo-100/90 text-xs sm:text-base leading-relaxed">
+                  <b>selaras.id</b> adalah ruang refleksi BK interaktif untuk membantumu mengambil jeda sejenak sebelum mengikuti tren viral, membeli barang karena dorongan sekitar, atau membandingkan diri di media sosial—kenali kebutuhanmu agar keputusanmu selaras dengan nilai dan prioritasmu.
                 </p>
                 <div className="flex flex-wrap gap-3 pt-2">
                   <button
@@ -677,7 +650,7 @@ export default function StudentPortal({
                 Decision Tree Interaktif · 4 Pertanyaan Reflektif
               </span>
               <h2 className="text-2xl font-extrabold text-slate-900 mt-1">
-                FOMO atau Emang Aku Mau?
+                Jeda dulu, supaya selaras
               </h2>
               <p className="text-sm text-slate-500">
                 Pilih jawaban yang paling menggambarkan keadaanmu saat ini. Tidak ada skor maupun penilaian benar/salah.
@@ -1249,7 +1222,7 @@ export default function StudentPortal({
             <div className="space-y-4 text-sm text-slate-700">
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200">
                 <h3 className="font-extrabold text-slate-900 mb-3">
-                  A. 4 Pertanyaan Pemandu Decision Tree &ldquo;FOMO atau Emang Aku Mau?&rdquo;
+                  A. 4 Pertanyaan Pemandu Decision Tree &ldquo;Jeda dulu, supaya selaras&rdquo;
                 </h3>
                 <ol className="list-decimal list-inside space-y-2.5 text-slate-700">
                   {state.customQuestions.map((q) => (
@@ -1297,13 +1270,13 @@ export default function StudentPortal({
               <div className="flex items-center gap-2 text-xs text-slate-500 pt-2">
                 <Info className="w-4 h-4 text-indigo-600 shrink-0" />
                 <span>
-                  jedadulu.id · Program Studi Bimbingan dan Konseling Pendidikan Islam, UIN Raden Intan Lampung (2026).
+                  selaras.id · Program Studi Bimbingan dan Konseling Pendidikan Islam, UIN Raden Intan Lampung (2026).
                 </span>
               </div>
             </div>
           </div>
         )}
       </section>
-    </div>
+    </LeftSidebarShell>
   );
 }

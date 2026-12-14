@@ -25,12 +25,10 @@ export default function MasukPage() {
   const router = useRouter();
   const [loginType, setLoginType] = useState<LoginType>("siswa");
 
-  // Form Siswa (Tanpa kode sekolah, cukup Nama + Kelas + Persetujuan)
   const [nick, setNick] = useState("");
   const [cls, setCls] = useState<"X" | "XI" | "XII" | "">("");
   const [agree, setAgree] = useState(false);
 
-  // Form Staf (Guru BK / Admin — terdeteksi otomatis berdasarkan role akun)
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -102,7 +100,7 @@ export default function MasukPage() {
             </div>
             <div>
               <span className="text-xl font-extrabold tracking-tight text-white">
-                jedadulu<span className="text-sky-400">.id</span>
+                selaras<span className="text-sky-400">.id</span>
               </span>
               <p className="text-xs text-indigo-200">
                 Layanan Bimbingan & Konseling SMA/MA
@@ -111,7 +109,7 @@ export default function MasukPage() {
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight tracking-tight mb-4">
-            Ruang Aman untuk Berjeda & Memutuskan dengan Sadar.
+            Jeda dulu, supaya selaras.
           </h1>
           <p className="text-sm sm:text-base text-indigo-100/90 leading-relaxed">
             Bantu dirimu mengenali dorongan mengikuti tren media sosial (FOMO) melalui refleksi terstruktur, jurnal pribadi, dan layanan konsultasi langsung bersama Guru BK sekolahmu.
@@ -129,7 +127,7 @@ export default function MasukPage() {
             </p>
           </div>
           <p className="text-[11px] text-indigo-300/70">
-            © 2026 jedadulu.id · Program Studi Bimbingan dan Konseling Pendidikan Islam, UIN Raden Intan Lampung.
+            © 2026 selaras.id · Program Studi Bimbingan dan Konseling Pendidikan Islam, UIN Raden Intan Lampung.
           </p>
         </div>
       </div>
@@ -146,7 +144,6 @@ export default function MasukPage() {
             </p>
           </div>
 
-          {/* Tab Pemilih Siswa vs Konselor/Staf */}
           <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-200/80 border border-slate-200">
             <button
               type="button"
@@ -229,7 +226,6 @@ export default function MasukPage() {
                 </select>
               </div>
 
-              {/* Informasi Persetujuan (Informed Consent) */}
               <div className="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-slate-600 space-y-1.5 leading-relaxed">
                 <p className="font-bold text-indigo-950">
                   Ketentuan Privasi & Persetujuan Layanan:

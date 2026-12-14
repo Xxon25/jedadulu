@@ -14,6 +14,7 @@ import {
   Scale,
   Compass,
   Lock,
+  Info,
 } from "lucide-react";
 import {
   DEFAULT_LANDING_CONFIG,
@@ -63,7 +64,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Navbar Utama */}
+      {/* Navbar Utama (Tanpa Sidebar di Halaman Utama) */}
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
@@ -80,7 +81,7 @@ export default function LandingPage() {
             </div>
             <div>
               <span className="text-xl font-extrabold tracking-tight text-slate-900">
-                jedadulu<span className="text-indigo-600">.id</span>
+                selaras<span className="text-indigo-600">.id</span>
               </span>
               <span className="hidden md:inline-block ml-2.5 text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
                 Layanan Bimbingan & Konseling
@@ -103,16 +104,16 @@ export default function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
             <Link
               href="/masuk"
-              className="px-4 py-2.5 rounded-xl text-sm font-bold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition"
+              className="px-3.5 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:text-indigo-600 hover:bg-slate-100 transition"
             >
               Masuk
             </Link>
             <Link
               href="/siswa"
-              className="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm shadow-indigo-600/20 transition flex items-center gap-2"
+              className="px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm shadow-indigo-600/20 transition flex items-center gap-2"
             >
               <span>Mulai Refleksi</span>
               <ArrowRight className="w-4 h-4" />
@@ -121,7 +122,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section (Dinamis dari Pengaturan Admin) */}
+      {/* Hero Section (Tampilan Awal: "Jeda dulu, supaya selaras" + Penjelasan Web) */}
       <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28 bg-gradient-to-b from-white via-indigo-50/40 to-slate-50 border-b border-slate-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-7 space-y-6">
@@ -137,9 +138,17 @@ export default function LandingPage() {
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
-              {cfg.heroDescription}
-            </p>
+            <div className="space-y-3.5 max-w-2xl">
+              <p className="text-base sm:text-lg text-slate-700 leading-relaxed font-medium">
+                {cfg.heroDescription}
+              </p>
+              <div className="p-4 rounded-2xl bg-white/90 border border-indigo-100 shadow-sm flex items-start gap-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+                <p>
+                  <b className="text-slate-900">Apa itu selaras.id?</b> Web pendamping layanan Bimbingan dan Konseling sekolah yang menyediakan ruang aman tanpa skor dan tanpa pelabelan bagi siswa SMA/MA untuk mengenali dorongan ikut-ikutan tren (<i>FOMO</i>), menuliskan jurnal perbandingan sosial, serta menjadwalkan atau berkonsultasi langsung bersama Guru BK.
+                </p>
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
@@ -253,7 +262,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 3 Fitur Utama Layanan (Dinamis dari Pengaturan Admin) */}
+      {/* 3 Fitur Utama Layanan */}
       <section
         id="fitur"
         className="py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12"
@@ -378,7 +387,7 @@ export default function LandingPage() {
               Berpijak pada Kajian Teori & Etika Konselor
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Setiap pertanyaan dan fitur di dalam <b>jedadulu.id</b> dirancang berdasarkan sintesis literatur Bimbingan dan Konseling mutakhir serta nilai BK Pendidikan Islam.
+              Setiap pertanyaan dan fitur di dalam <b>selaras.id</b> dirancang berdasarkan sintesis literatur Bimbingan dan Konseling mutakhir serta nilai BK Pendidikan Islam.
             </p>
           </div>
 
@@ -429,7 +438,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer Resmi (Dinamis dari Pengaturan Admin) */}
+      {/* Footer Resmi */}
       <footer className="mt-auto bg-slate-900 text-slate-300 py-12 px-4 sm:px-6 lg:px-8 border-t border-slate-800">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-slate-800">
           <div className="md:col-span-6 space-y-3">
@@ -446,11 +455,11 @@ export default function LandingPage() {
                 </svg>
               </div>
               <span className="text-lg font-extrabold text-white">
-                jedadulu<span className="text-sky-400">.id</span>
+                selaras<span className="text-sky-400">.id</span>
               </span>
             </div>
             <p className="text-xs text-slate-400 max-w-md leading-relaxed">
-              Website Layanan Bimbingan dan Konseling Interaktif Berbasis Decision Tree &ldquo;{cfg.heroTitleMain} {cfg.heroTitleHighlight}&rdquo; untuk Membantu Siswa SMA/MA Mengambil Keputusan Sadar di Media Sosial.
+              Website Layanan Bimbingan dan Konseling Interaktif Berbasis Decision Tree &ldquo;{cfg.heroTitleMain} {cfg.heroTitleHighlight}&rdquo; untuk Membantu Siswa SMA/MA Mengambil Keputusan Sadar dan Selaras di Media Sosial.
             </p>
           </div>
 

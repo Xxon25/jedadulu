@@ -79,6 +79,7 @@ export interface ChatMessage {
 }
 
 export interface LandingPageConfig {
+  configVersion?: number;
   badgeText: string;
   heroTitleMain: string;
   heroTitleHighlight: string;
@@ -111,17 +112,18 @@ export interface PlatformState {
 }
 
 export const DEFAULT_LANDING_CONFIG: LandingPageConfig = {
+  configVersion: 2,
   badgeText: "Media Layanan BK Interaktif untuk Siswa SMA/MA",
-  heroTitleMain: "FOMO atau",
-  heroTitleHighlight: "Emang Aku Mau?",
+  heroTitleMain: "Jeda dulu,",
+  heroTitleHighlight: "supaya selaras",
   heroDescription:
-    "Sebelum terburu-buru mengikuti tren viral, membeli barang karena tekanan teman sebaya, atau terus-menerus membandingkan diri di media sosial—ambil jeda sejenak. Kenali motivasi di balik keinginanmu dan ambil keputusan secara sadar.",
+    "selaras.id adalah platform layanan Bimbingan dan Konseling (BK) interaktif untuk siswa SMA/MA yang membantumu mengambil jeda sejenak di tengah derasnya tren media sosial dan dorongan FOMO. Melalui alur refleksi Decision Tree 4 langkah, Jurnal Pribadi, serta ruang konsultasi langsung bersama Guru BK, web ini membantumu mengenali apakah suatu keinginan benar-benar selaras dengan kebutuhan, nilai diri, waktu, dan prioritasmu.",
   ctaPrimaryText: "Coba Decision Tree Sekarang",
   ctaSecondaryText: "Masuk Ruang Layanan",
   featureSectionTitle: "Dirancang untuk Menemani Siswa Berpikir Jernih",
   featureSectionSubtitle:
     "Menghubungkan refleksi mandiri saat dorongan muncul dengan pendampingan konselor profesional di sekolah.",
-  feature1Title: '1. Decision Tree "FOMO atau Emang Aku Mau?"',
+  feature1Title: '1. Decision Tree "Jeda dulu, supaya selaras"',
   feature1Desc:
     "Alur 4 pertanyaan reflektif berjenjang yang menghasilkan tiga jenis rekomendasi non-diagnostik: Lanjutkan secara Sadar (Hasil A), Tunda atau Sesuaikan (Hasil B), atau Ambil Jeda Refleksi (Hasil C).",
   feature2Title: '2. Jurnal "My Life, Their Highlight"',
@@ -136,6 +138,34 @@ export const DEFAULT_LANDING_CONFIG: LandingPageConfig = {
   universityName:
     "Program Studi BK Pendidikan Islam · Fakultas Tarbiyah dan Keguruan · UIN Raden Intan Lampung (2026)",
 };
+
+export function normalizeLandingConfig(
+  raw?: Partial<LandingPageConfig> | null
+): LandingPageConfig {
+  if (!raw) return { ...DEFAULT_LANDING_CONFIG };
+  const isLegacyV1 =
+    !raw.configVersion ||
+    raw.configVersion < 2 ||
+    /fomo atau/i.test(raw.heroTitleMain || "") ||
+    /emang aku mau/i.test(raw.heroTitleHighlight || "");
+
+  if (isLegacyV1) {
+    return {
+      ...DEFAULT_LANDING_CONFIG,
+      ...raw,
+      configVersion: 2,
+      heroTitleMain: DEFAULT_LANDING_CONFIG.heroTitleMain,
+      heroTitleHighlight: DEFAULT_LANDING_CONFIG.heroTitleHighlight,
+      heroDescription: DEFAULT_LANDING_CONFIG.heroDescription,
+      feature1Title: DEFAULT_LANDING_CONFIG.feature1Title,
+    };
+  }
+  return {
+    ...DEFAULT_LANDING_CONFIG,
+    ...raw,
+    configVersion: 2,
+  };
+}
 
 const STORAGE_KEY = "jedadulu_platform_v3";
 const ACTIVE_STUDENT_KEY = "jedadulu_active_student_id";
@@ -377,7 +407,7 @@ const INITIAL_STATE: PlatformState = {
       studentClass: "XI",
       senderRole: "guru_bk",
       senderName: "Contoh BK",
-      message: "Waalaikumsalam Dinda. Terima kasih sudah berani berefleksi di jedadulu.id ya. Saya juga sudah baca jurnal yang Dinda bagikan. Apa yang paling membuat Dinda cemas saat melihat story konser teman?",
+      message: "Waalaikumsalam Dinda. Terima kasih sudah berani berefleksi di selaras.id ya. Saya juga sudah baca jurnal yang Dinda bagikan. Apa yang paling membuat Dinda cemas saat melihat story konser teman?",
       createdAt: "2026-11-21T14:28:00.000Z",
       readByGuru: true,
       readByAdmin: true,
@@ -445,10 +475,7 @@ export function loadPlatformState(): PlatformState {
       chatMessages: parsed.chatMessages || INITIAL_STATE.chatMessages,
       customSituations: parsed.customSituations || INITIAL_STATE.customSituations,
       customQuestions: parsed.customQuestions || INITIAL_STATE.customQuestions,
-      landingConfig: {
-        ...DEFAULT_LANDING_CONFIG,
-        ...(parsed.landingConfig || {}),
-      },
+      landingConfig: normalizeLandingConfig(parsed.landingConfig),
     };
   } catch (error) {
     console.error("[Store] Gagal memuat state lokal:", error);
@@ -554,9 +581,13 @@ export async function syncFromSupabaseCloud(): Promise<PlatformState | null> {
     if (!res.ok) return null;
     const data = await res.json();
     if (data && data.ok && data.state) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
+      const normalizedState: PlatformState = {
+        ...(data.state as PlatformState),
+        landingConfig: normalizeLandingConfig(data.state.landingConfig),
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizedState));
       window.dispatchEvent(new CustomEvent("jedadulu-sync"));
-      return data.state as PlatformState;
+      return normalizedState;
     }
     return null;
   } catch (error) {

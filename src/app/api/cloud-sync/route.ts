@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { normalizeLandingConfig } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -74,6 +75,9 @@ export async function GET() {
     }
 
     const parsed = await readCloudState(sb);
+    if (parsed && typeof parsed === "object") {
+      parsed.landingConfig = normalizeLandingConfig(parsed.landingConfig);
+    }
     return NextResponse.json(
       { ok: true, state: parsed },
       { status: 200, headers: NO_CACHE_HEADERS }
@@ -158,6 +162,9 @@ export async function POST(req: Request) {
           finalState = {
             ...existingCloud,
             ...incoming,
+            landingConfig: normalizeLandingConfig(
+              incoming.landingConfig || existingCloud.landingConfig
+            ),
             students: mergedStudents,
             consultations: mergedConsults,
             chatMessages: mergedChats,

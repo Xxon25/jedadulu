@@ -1,6 +1,6 @@
-# jedadulu.id — FOMO atau Emang Aku Mau?
+# selaras.id — Jeda dulu, supaya selaras
 
-Website Layanan Bimbingan dan Konseling (BK) Interaktif Berbasis Decision Tree untuk Membantu Siswa SMA/MA Mengambil Keputusan Sadar di Media Sosial.
+Website Layanan Bimbingan dan Konseling (BK) Interaktif Berbasis Decision Tree untuk Membantu Siswa SMA/MA Mengambil Jeda dan Keputusan Sadar yang Selaras di Media Sosial.
 
 - **Penyusun:** Larasati Adi Ningrum (NPM: 2411080031 · Kelas B/V)
 - **Dosen Pengampu:** Mega Aria Monica, M.Pd
@@ -12,7 +12,7 @@ Website Layanan Bimbingan dan Konseling (BK) Interaktif Berbasis Decision Tree u
 
 1. **Portal Siswa (`StudentPortal.tsx`):**
    - **Identitas & Informed Consent:** Masuk cepat menggunakan Nama Panggilan, Kelas (X/XI/XII), dan Kode Sekolah (`JEDA-01`) disertai penjelasan privasi sesuai etika BK (ASCA, 2022; UNESCO, 2023).
-   - **Decision Tree "FOMO atau Emang Aku Mau?":** 4 pertanyaan berjenjang (P1–P4) berlandaskan Teori Determinasi Diri, Perbandingan Sosial, dan Restrukturisasi Kognitif yang bermuara pada **Hasil A, B, atau C** (non-diagnostik, dilengkapi tips langkah kecil dan muhasabah/qana'ah).
+   - **Decision Tree "Jeda dulu, supaya selaras":** 4 pertanyaan berjenjang (P1–P4) berlandaskan Teori Determinasi Diri, Perbandingan Sosial, dan Restrukturisasi Kognitif yang bermuara pada **Hasil A, B, atau C** (non-diagnostik, dilengkapi tips langkah kecil dan muhasabah/qana'ah).
    - **Jurnal Refleksi "My Life, Their Highlight":** 3 pertanyaan pemandu perbandingan sosial dengan penyimpanan otomatis (*auto-save draft*) di perangkat pengguna + saklar izin *"Izinkan Guru BK membaca jurnal ini"*.
    - **Pengajuan Jadwal Konsultasi BK:** Formulir pemilihan topik dan catatan pengantar menuju layanan konseling tatap muka.
    - **Live Chat Konseling BK:** Percakapan dua arah secara *real-time* antara Siswa dan Guru BK.

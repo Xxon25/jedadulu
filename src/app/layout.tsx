@@ -9,9 +9,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "jedadulu.id — FOMO atau Emang Aku Mau? · Layanan BK Digital SMA/MA",
+  title: "selaras.id — Jeda dulu, supaya selaras · Layanan BK Digital SMA/MA",
   description:
-    "Platform Layanan Bimbingan dan Konseling Interaktif Berbasis Decision Tree untuk Membantu Siswa SMA/MA Mengambil Keputusan Sadar di Media Sosial.",
+    "selaras.id adalah platform Layanan Bimbingan dan Konseling Interaktif Berbasis Decision Tree untuk Membantu Siswa SMA/MA Mengambil Jeda dan Keputusan yang Selaras di Media Sosial.",
 };
 
 export default function RootLayout({

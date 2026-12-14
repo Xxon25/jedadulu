@@ -30,12 +30,14 @@ import {
   markStudentChatsAsRead,
 } from "@/lib/store";
 import { DECISION_OUTCOMES } from "@/lib/bk-data";
+import LeftSidebarShell, { LeftMenuItem } from "@/components/LeftSidebarShell";
 
 interface CounselorDashboardProps {
   state: PlatformState;
   activeStaff: StaffAccount | null;
   onRefresh: () => void;
   showToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 type CounselorTab = "hasil" | "konsul" | "chat" | "kode";
@@ -45,6 +47,7 @@ export default function CounselorDashboard({
   activeStaff,
   onRefresh,
   showToast,
+  embedded = false,
 }: CounselorDashboardProps) {
   const [tab, setTab] = useState<CounselorTab>("hasil");
 
@@ -171,62 +174,78 @@ export default function CounselorDashboard({
 
   if (!isCounselorLoggedIn) {
     return (
-      <div className="max-w-md mx-auto my-8 bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
-            <Lock className="w-3.5 h-3.5" />
-            Akses Terbatas Konselor Sekolah
-          </span>
-          <h2 className="text-2xl font-extrabold text-slate-900">
-            Masuk Ruang Guru BK
-          </h2>
-          <p className="text-sm text-slate-500">
-            Gunakan akun konselor yang terdaftar untuk meninjau hasil refleksi siswa, mengelola jadwal konsultasi, dan membalas pesan siswa.
-          </p>
+      <LeftSidebarShell
+        sectionLabel="Workspace Guru BK"
+        embedded={embedded}
+        menuItems={[
+          {
+            id: "login",
+            label: "Masuk Ruang Guru BK",
+            shortLabel: "Masuk",
+            icon: <Lock className="w-4 h-4" />,
+            active: true,
+          },
+        ]}
+      >
+        <div className="flex-1 flex items-center justify-center p-3.5 sm:p-8">
+          <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-bold">
+                <Lock className="w-3.5 h-3.5" />
+                selaras.id · Akses Konselor Sekolah
+              </span>
+              <h2 className="text-2xl font-extrabold text-slate-900">
+                Masuk Ruang Guru BK
+              </h2>
+              <p className="text-sm text-slate-500">
+                Gunakan akun konselor yang terdaftar untuk meninjau hasil refleksi siswa, mengelola jadwal konsultasi, dan membalas pesan siswa.
+              </p>
+            </div>
+
+            {loginErr && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {loginErr}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Email Guru BK
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@sekolah.sch.id"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Kata Sandi
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm"
+              >
+                Masuk Workspace Guru BK
+              </button>
+            </form>
+          </div>
         </div>
-
-        {loginErr && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
-            {loginErr}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-              Email Guru BK
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@sekolah.sch.id"
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-              Kata Sandi
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan kata sandi"
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm"
-          >
-            Masuk Workspace Guru BK
-          </button>
-        </form>
-      </div>
+      </LeftSidebarShell>
     );
   }
 
@@ -281,151 +300,152 @@ export default function CounselorDashboard({
     (m) => m.studentId === selectedChatStudentId
   );
 
+  const counselorMenuItems: LeftMenuItem[] = [
+    {
+      id: "hasil",
+      label: "Hasil & Jurnal Siswa",
+      shortLabel: "Hasil",
+      icon: <Users className="w-4 h-4" />,
+      active: tab === "hasil",
+      onClick: () => setTab("hasil"),
+    },
+    {
+      id: "konsul",
+      label: "Jadwal Konsultasi",
+      shortLabel: "Konsul",
+      icon: <CalendarCheck className="w-4 h-4" />,
+      active: tab === "konsul",
+      onClick: () => setTab("konsul"),
+      unread: newConsultCount,
+    },
+    {
+      id: "chat",
+      label: "Live Chat Konseling",
+      shortLabel: "Chat",
+      icon: <MessageSquare className="w-4 h-4" />,
+      active: tab === "chat",
+      onClick: () => setTab("chat"),
+      unread: unreadGuruCount,
+      badge: `${state.chatMessages.length}`,
+    },
+    {
+      id: "kode",
+      label: "Kode Sekolah",
+      shortLabel: "Kode",
+      icon: <KeyRound className="w-4 h-4" />,
+      active: tab === "kode",
+      onClick: () => setTab("kode"),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header Dashboard Guru BK */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            Layanan Bimbingan & Konseling · {activeStaff.schoolName}
-          </span>
-          <h1 className="text-2xl font-extrabold text-slate-900 mt-0.5">
-            {activeStaff.fullName}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            NIP: {activeStaff.nip} · Pemantauan Refleksi Decision Tree, Jurnal Siswa, Jadwal Konsultasi, & Diskusi Konseling
-          </p>
-        </div>
-        <button
-          onClick={handleLogout}
-          className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-xs font-bold border border-slate-200 transition flex items-center gap-2"
-        >
-          <LogOut className="w-4 h-4" />
-          Keluar Sesi
-        </button>
-      </div>
-
-      {/* 4 Kartu Ringkasan Layanan */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500">Siswa Terdaftar</span>
-          <div className="text-3xl font-extrabold text-slate-900 mt-1">
-            {totalStudents}
-          </div>
-          <span className="text-[11px] text-indigo-600 font-semibold">
-            Kelas X, XI, XII
-          </span>
-        </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500">
-            Selesai Decision Tree
-          </span>
-          <div className="text-3xl font-extrabold text-emerald-600 mt-1">
-            {reflectedCount}
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Hasil A, B, atau C
-          </span>
-        </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500">
-            Jurnal Dibagikan
-          </span>
-          <div className="text-3xl font-extrabold text-indigo-600 mt-1">
-            {sharedJournalCount}
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Atas persetujuan siswa
-          </span>
-        </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-sm">
-          <span className="text-xs font-bold text-slate-500">
-            Pengajuan Konsultasi Baru
-          </span>
-          <div className="text-3xl font-extrabold text-amber-600 mt-1">
-            {newConsultCount}
-          </div>
-          <span className="text-[11px] text-slate-500">
-            Menunggu penjadwalan
-          </span>
-        </div>
-      </div>
-
-      {/* Banner Notifikasi Live Chat Baru untuk Guru BK */}
-      {unreadGuruCount > 0 && latestUnreadGuruChat && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
-              <Bell className="w-4 h-4" />
+    <LeftSidebarShell
+      sectionLabel="Workspace Guru BK"
+      userTitle={activeStaff.fullName}
+      userSubtitle={`${activeStaff.schoolName} · NIP ${activeStaff.nip}`}
+      unreadTotal={unreadGuruCount + newConsultCount}
+      menuItems={counselorMenuItems}
+      onLogout={!embedded ? handleLogout : undefined}
+      embedded={embedded}
+    >
+      <div
+        className={
+          embedded
+            ? "space-y-6"
+            : "flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6"
+        }
+      >
+        {/* Header Dashboard Guru BK */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              selaras.id · Layanan BK · {activeStaff.schoolName}
             </span>
-            <div>
-              <p className="text-xs font-extrabold text-rose-900">
-                {unreadGuruCount} Pesan Live Chat Baru Belum Dibaca!
-              </p>
-              <p className="text-xs text-rose-700 truncate max-w-xl">
-                <b>{latestUnreadGuruChat.studentNick} (Kelas {latestUnreadGuruChat.studentClass}):</b>{" "}
-                &ldquo;{latestUnreadGuruChat.message}&rdquo;
-              </p>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+              {activeStaff.fullName}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              NIP: {activeStaff.nip} · Pemantauan Refleksi Decision Tree, Jurnal Siswa, Jadwal Konsultasi, & Diskusi Konseling
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedChatStudentId(latestUnreadGuruChat.studentId);
-              setTab("chat");
-              markStudentChatsAsRead(latestUnreadGuruChat.studentId, "guru_bk");
-            }}
-            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
-          >
-            Buka & Balas Sekarang
-          </button>
         </div>
-      )}
 
-      {/* Tab Navigasi Guru BK */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          {
-            id: "hasil",
-            label: "Hasil Refleksi & Jurnal Siswa",
-            icon: <Users className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "konsul",
-            label: `Jadwal Konsultasi (${newConsultCount} Baru)`,
-            icon: <CalendarCheck className="w-4 h-4" />,
-            unread: newConsultCount,
-          },
-          {
-            id: "chat",
-            label: `Live Chat Konseling (${state.chatMessages.length})`,
-            icon: <MessageSquare className="w-4 h-4" />,
-            unread: unreadGuruCount,
-          },
-        ].map((item) => {
-          const active = tab === item.id;
-          return (
+        {/* 4 Kartu Ringkasan Layanan */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <span className="text-xs font-bold text-slate-500">Siswa Terdaftar</span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">
+              {totalStudents}
+            </div>
+            <span className="text-[11px] text-indigo-600 font-semibold">
+              Kelas X, XI, XII
+            </span>
+          </div>
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <span className="text-xs font-bold text-slate-500">
+              Selesai Decision Tree
+            </span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">
+              {reflectedCount}
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Hasil A, B, atau C
+            </span>
+          </div>
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <span className="text-xs font-bold text-slate-500">
+              Jurnal Dibagikan
+            </span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">
+              {sharedJournalCount}
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Atas persetujuan siswa
+            </span>
+          </div>
+          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm">
+            <span className="text-xs font-bold text-slate-500">
+              Pengajuan Konsultasi Baru
+            </span>
+            <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">
+              {newConsultCount}
+            </div>
+            <span className="text-[11px] text-slate-500">
+              Menunggu penjadwalan
+            </span>
+          </div>
+        </div>
+
+        {/* Banner Notifikasi Live Chat Baru untuk Guru BK */}
+        {unreadGuruCount > 0 && latestUnreadGuruChat && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+                <Bell className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-rose-900">
+                  {unreadGuruCount} Pesan Live Chat Baru Belum Dibaca!
+                </p>
+                <p className="text-xs text-rose-700 truncate max-w-xl">
+                  <b>{latestUnreadGuruChat.studentNick} (Kelas {latestUnreadGuruChat.studentClass}):</b>{" "}
+                  &ldquo;{latestUnreadGuruChat.message}&rdquo;
+                </p>
+              </div>
+            </div>
             <button
-              key={item.id}
-              onClick={() => setTab(item.id as CounselorTab)}
-              className={`px-4 py-2.5 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
-                active
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-              }`}
+              type="button"
+              onClick={() => {
+                setSelectedChatStudentId(latestUnreadGuruChat.studentId);
+                setTab("chat");
+                markStudentChatsAsRead(latestUnreadGuruChat.studentId, "guru_bk");
+              }}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
             >
-              {item.icon}
-              <span>{item.label}</span>
-              {item.unread > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">
-                  {item.unread} Baru
-                </span>
-              )}
+              Buka & Balas Sekarang
             </button>
-          );
-        })}
-      </div>
+          </div>
+        )}
 
       {/* TAB 1: HASIL REFLEKSI & JURNAL SISWA */}
       {tab === "hasil" && (
@@ -941,6 +961,7 @@ export default function CounselorDashboard({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </LeftSidebarShell>
   );
 }

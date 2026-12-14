@@ -47,6 +47,7 @@ import {
 } from "@/lib/bk-data";
 import StudentPortal from "@/components/StudentPortal";
 import CounselorDashboard from "@/components/CounselorDashboard";
+import LeftSidebarShell, { LeftMenuItem } from "@/components/LeftSidebarShell";
 
 interface AdminDashboardProps {
   state: PlatformState;
@@ -283,62 +284,77 @@ export default function AdminDashboard({
 
   if (!isAdminLoggedIn) {
     return (
-      <div className="max-w-md mx-auto my-8 bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold">
-            <ShieldAlert className="w-3.5 h-3.5" />
-            Super Admin · Full Access Control
-          </span>
-          <h2 className="text-2xl font-extrabold text-slate-900">
-            Masuk Dashboard Admin
-          </h2>
-          <p className="text-sm text-slate-500">
-            Akses penuh untuk mengedit tampilan halaman depan, melihat & mengoperasikan Dashboard Guru BK, Dashboard Siswa, serta seluruh basis data.
-          </p>
+      <LeftSidebarShell
+        sectionLabel="Administrasi Sistem BK"
+        menuItems={[
+          {
+            id: "login",
+            label: "Masuk Super Admin",
+            shortLabel: "Admin",
+            icon: <ShieldAlert className="w-4 h-4" />,
+            active: true,
+          },
+        ]}
+      >
+        <div className="flex-1 flex items-center justify-center p-3.5 sm:p-8">
+          <div className="w-full max-w-md bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold">
+                <ShieldAlert className="w-3.5 h-3.5" />
+                selaras.id · Super Admin
+              </span>
+              <h2 className="text-2xl font-extrabold text-slate-900">
+                Masuk Dashboard Admin
+              </h2>
+              <p className="text-sm text-slate-500">
+                Akses penuh untuk mengedit tampilan halaman depan, melihat & mengoperasikan Dashboard Guru BK, Dashboard Siswa, serta seluruh basis data.
+              </p>
+            </div>
+
+            {loginErr && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
+                {loginErr}
+              </div>
+            )}
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Email Administrator
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@sekolah.sch.id"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+                  Kata Sandi
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan kata sandi"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-sm"
+              >
+                Masuk Super Admin
+              </button>
+            </form>
+          </div>
         </div>
-
-        {loginErr && (
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium">
-            {loginErr}
-          </div>
-        )}
-
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-              Email Administrator
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@sekolah.sch.id"
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
-              Kata Sandi
-            </label>
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Masukkan kata sandi"
-              className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 text-sm focus:bg-white focus:outline-none focus:border-indigo-600"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition shadow-sm"
-          >
-            Masuk Super Admin
-          </button>
-        </form>
-      </div>
+      </LeftSidebarShell>
     );
   }
 
@@ -393,156 +409,153 @@ export default function AdminDashboard({
     (m) => m.studentId === selectedAdminChatStudentId
   );
 
+  const adminMenuItems: LeftMenuItem[] = [
+    {
+      id: "analitik",
+      label: "Ringkasan & Statistik",
+      shortLabel: "Statistik",
+      icon: <BarChart3 className="w-4 h-4" />,
+      active: tab === "analitik",
+      onClick: () => setTab("analitik"),
+    },
+    {
+      id: "chat",
+      label: "Live Chat Siswa",
+      shortLabel: "Chat",
+      icon: <MessageSquare className="w-4 h-4" />,
+      active: tab === "chat",
+      onClick: () => setTab("chat"),
+      unread: unreadAdminCount,
+      badge: `${state.chatMessages.length}`,
+    },
+    {
+      id: "landing",
+      label: "Edit Tampilan Depan",
+      shortLabel: "Depan",
+      icon: <LayoutTemplate className="w-4 h-4" />,
+      active: tab === "landing",
+      onClick: () => setTab("landing"),
+    },
+    {
+      id: "view_guru",
+      label: "Dashboard Guru BK",
+      shortLabel: "Guru BK",
+      icon: <HeartHandshake className="w-4 h-4" />,
+      active: tab === "view_guru",
+      onClick: () => setTab("view_guru"),
+    },
+    {
+      id: "view_siswa",
+      label: "Dashboard Siswa",
+      shortLabel: "Siswa",
+      icon: <GraduationCap className="w-4 h-4" />,
+      active: tab === "view_siswa",
+      onClick: () => setTab("view_siswa"),
+    },
+    {
+      id: "siswa",
+      label: "Data Lengkap Siswa",
+      shortLabel: "Database",
+      icon: <Users className="w-4 h-4" />,
+      active: tab === "siswa",
+      onClick: () => setTab("siswa"),
+      badge: `${state.students.length}`,
+    },
+    {
+      id: "guru",
+      label: "Akun Guru BK",
+      shortLabel: "Konselor",
+      icon: <UserCog className="w-4 h-4" />,
+      active: tab === "guru",
+      onClick: () => setTab("guru"),
+      badge: `${state.staffUsers.length}`,
+    },
+    {
+      id: "konten",
+      label: "Edit Decision Tree",
+      shortLabel: "Konten",
+      icon: <FileEdit className="w-4 h-4" />,
+      active: tab === "konten",
+      onClick: () => setTab("konten"),
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      {/* Header Super Admin dengan Pintasan Cepat ke Semua Portal */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            Super Administrator · Full Access Control
-          </span>
-          <h1 className="text-2xl font-extrabold text-slate-900 mt-0.5">
-            {activeStaff.fullName}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            ID: {activeStaff.nip} · Akses Penuh: Edit Tampilan Depan, Lihat Dashboard Guru BK, Lihat Dashboard Siswa, & Kelola Semua Data
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/"
-            target="_blank"
-            className="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            Lihat Web Depan
-          </Link>
-          <button
-            onClick={() => {
-              resetDemoState();
-              onRefresh();
-              showToast("Data sistem telah dikembalikan ke pengaturan awal.");
-            }}
-            className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Data
-          </button>
-          <button
-            onClick={handleLogout}
-            className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5"
-          >
-            <LogOut className="w-4 h-4" />
-            Keluar
-          </button>
-        </div>
-      </div>
-
-      {/* Banner Notifikasi Live Chat Baru di Dashboard Admin */}
-      {unreadAdminCount > 0 && latestUnreadAdminChat && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-          <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
-              <Bell className="w-4 h-4" />
+    <LeftSidebarShell
+      sectionLabel="Administrasi Sistem BK"
+      userTitle={activeStaff.fullName}
+      userSubtitle={`Super Admin · ID ${activeStaff.nip}`}
+      unreadTotal={unreadAdminCount}
+      menuItems={adminMenuItems}
+      onLogout={handleLogout}
+    >
+      <div className="flex-1 max-w-6xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+        {/* Header Super Admin */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              selaras.id · Super Administrator
             </span>
-            <div>
-              <p className="text-xs font-extrabold text-rose-900">
-                {unreadAdminCount} Pesan Live Chat Baru dari Siswa! (Juga Masuk ke Dashboard Guru BK)
-              </p>
-              <p className="text-xs text-rose-700 truncate max-w-xl">
-                <b>{latestUnreadAdminChat.studentNick} (Kelas {latestUnreadAdminChat.studentClass}):</b>{" "}
-                &ldquo;{latestUnreadAdminChat.message}&rdquo;
-              </p>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+              {activeStaff.fullName}
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5">
+              ID: {activeStaff.nip} · Kelola Tampilan Depan, Dashboard Guru BK, Dashboard Siswa, & Basis Data
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedAdminChatStudentId(latestUnreadAdminChat.studentId);
-              setTab("chat");
-              markStudentChatsAsRead(latestUnreadAdminChat.studentId, "admin");
-            }}
-            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
-          >
-            Buka & Balas Chat
-          </button>
-        </div>
-      )}
-
-      {/* Navigasi Super Admin Lengkap */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          {
-            id: "analitik",
-            label: "Ringkasan & Statistik",
-            icon: <BarChart3 className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "chat",
-            label: `Live Chat Siswa (${state.chatMessages.length})`,
-            icon: <MessageSquare className="w-4 h-4" />,
-            unread: unreadAdminCount,
-          },
-          {
-            id: "landing",
-            label: "Edit Tampilan Depan",
-            icon: <LayoutTemplate className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "view_guru",
-            label: "Buka Dashboard Guru BK",
-            icon: <HeartHandshake className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "view_siswa",
-            label: "Buka Dashboard Siswa",
-            icon: <GraduationCap className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "siswa",
-            label: `Data Lengkap Siswa (${state.students.length})`,
-            icon: <Users className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "guru",
-            label: `Akun Guru BK (${state.staffUsers.length})`,
-            icon: <UserCog className="w-4 h-4" />,
-            unread: 0,
-          },
-          {
-            id: "konten",
-            label: "Edit Pertanyaan Decision Tree",
-            icon: <FileEdit className="w-4 h-4" />,
-            unread: 0,
-          },
-        ].map((item) => {
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              onClick={() => setTab(item.id as AdminTab)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 ${
-                active
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/"
+              target="_blank"
+              className="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 transition flex items-center gap-1.5"
             >
-              {item.icon}
-              <span>{item.label}</span>
-              {item.unread > 0 && (
-                <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold">
-                  {item.unread} Baru
-                </span>
-              )}
+              <ExternalLink className="w-3.5 h-3.5" />
+              Lihat Web Depan
+            </Link>
+            <button
+              onClick={() => {
+                resetDemoState();
+                onRefresh();
+                showToast("Data sistem telah dikembalikan ke pengaturan awal selaras.id.");
+              }}
+              className="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 transition flex items-center gap-1.5"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Reset Data
             </button>
-          );
-        })}
-      </div>
+          </div>
+        </div>
+
+        {/* Banner Notifikasi Live Chat Baru di Dashboard Admin */}
+        {unreadAdminCount > 0 && latestUnreadAdminChat && (
+          <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 animate-bounce">
+                <Bell className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-rose-900">
+                  {unreadAdminCount} Pesan Live Chat Baru dari Siswa!
+                </p>
+                <p className="text-xs text-rose-700 truncate max-w-xl">
+                  <b>{latestUnreadAdminChat.studentNick} (Kelas {latestUnreadAdminChat.studentClass}):</b>{" "}
+                  &ldquo;{latestUnreadAdminChat.message}&rdquo;
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedAdminChatStudentId(latestUnreadAdminChat.studentId);
+                setTab("chat");
+                markStudentChatsAsRead(latestUnreadAdminChat.studentId, "admin");
+              }}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0"
+            >
+              Buka & Balas Chat
+            </button>
+          </div>
+        )}
 
       {/* TAB 1: ANALITIK & PINTASAN CEPAT */}
       {tab === "analitik" && (
@@ -1251,6 +1264,7 @@ export default function AdminDashboard({
             activeStaff={activeStaff}
             onRefresh={onRefresh}
             showToast={showToast}
+            embedded
           />
         </div>
       )}
@@ -1295,6 +1309,7 @@ export default function AdminDashboard({
             activeStudent={activePreviewStudent}
             onRefresh={onRefresh}
             showToast={showToast}
+            embedded
           />
         </div>
       )}
@@ -1718,6 +1733,7 @@ export default function AdminDashboard({
           </div>
         </div>
       )}
-    </div>
+      </div>
+    </LeftSidebarShell>
   );
 }
