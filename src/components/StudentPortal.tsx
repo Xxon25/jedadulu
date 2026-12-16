@@ -82,20 +82,40 @@ export default function StudentPortal({
   const [chatInput, setChatInput] = useState("");
   const chatEndRef = useRef<HTMLDivElement>(null);
 
+  // Gunakan ref untuk melacak ID siswa sebelumnya agar tree form tidak di-reset saat onRefresh
+  const prevStudentIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (activeStudent) {
-      setSitIdx(activeStudent.situationIdx);
-      setAnswers(
-        Array.isArray(activeStudent.answers) && activeStudent.answers.length === 4
-          ? activeStudent.answers
-          : [-1, -1, -1, -1]
-      );
-      setShowTreeForm(!activeStudent.resultCode);
+      const isNewStudent = prevStudentIdRef.current !== activeStudent.id;
+      prevStudentIdRef.current = activeStudent.id;
+
+      // Hanya reset state tree jika baru login (ganti siswa), bukan saat onRefresh siswa yang sama
+      if (isNewStudent) {
+        setSitIdx(activeStudent.situationIdx);
+        setAnswers(
+          Array.isArray(activeStudent.answers) && activeStudent.answers.length === 4
+            ? activeStudent.answers
+            : [-1, -1, -1, -1]
+        );
+        setShowTreeForm(!activeStudent.resultCode);
+      } else {
+        // Saat refresh siswa yang sama: hanya update showTreeForm jika baru saja ada resultCode
+        // (misalnya setelah submit berhasil) — tapi jangan reset pilihan yang sedang diisi
+        if (activeStudent.resultCode && showTreeForm) {
+          setShowTreeForm(false);
+        }
+      }
+
       setJSeen(activeStudent.journal.seen || "");
       setJFelt(activeStudent.journal.felt || "");
       setJUnseen(activeStudent.journal.unseen || "");
       setJShare(Boolean(activeStudent.journal.sharedWithCounselor));
     } else {
+      prevStudentIdRef.current = null;
+      setSitIdx(-1);
+      setAnswers([-1, -1, -1, -1]);
+      setShowTreeForm(true);
       try {
         const draft = localStorage.getItem("jedadulu_journal_draft");
         if (draft) {
@@ -108,7 +128,7 @@ export default function StudentPortal({
         // abaikan
       }
     }
-  }, [activeStudent]);
+  }, [activeStudent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try {
@@ -163,9 +183,10 @@ export default function StudentPortal({
       showToast(res.error || "Lengkapi seluruh pertanyaan terlebih dahulu.");
       return;
     }
+    // Set langsung sebelum onRefresh agar tampilan hasil muncul segera
     setShowTreeForm(false);
-    onRefresh();
     showToast(`Refleksi selesai: Hasil ${res.resultCode}`);
+    onRefresh();
   };
 
   const handleSaveJournal = async () => {
